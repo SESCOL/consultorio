@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consultorio — Agenda</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal:    #2A7F7F;
+    --teal-lt: #E8F4F4;
+    --teal-md: #C2E0E0;
+    --ink:     #1A2B2B;
+    --mist:    #F2F7F7;
+    --white:   #FFFFFF;
+    --warn:    #E07B39;
+    --green:   #3A9E6E;
+    --red:     #C0392B;
+    --radius:  12px;
+    --shadow:  0 2px 12px rgba(42,127,127,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--mist); color: var(--ink); min-height: 100vh; }
+
+  header {
+    background: var(--teal); padding: 18px 24px;
+    display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  header .logo {
+    width: 38px; height: 38px; background: rgba(255,255,255,0.2);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  header h1 { font-family: 'DM Serif Display', serif; color: #fff; font-size: 1.3rem; font-weight: 400; }
+  header .sub { color: rgba(255,255,255,0.7); font-size: 0.72rem; margin-top: 1px; }
+  .header-right { margin-left: auto; }
+  #firebase-status {
+    font-size: 0.7rem; color: rgba(255,255,255,0.75);
+    background: rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 20px;
+  }
+
+  .tabs {
+    display: flex; background: var(--white);
+    border-bottom: 1px solid var(--teal-md); padding: 0 20px; gap: 4px;
+  }
+  .tab-btn {
+    padding: 12px 18px; border: none; background: none;
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+    color: #7a9a9a; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s;
+  }
+  .tab-btn.active { color: var(--teal); border-bottom-color: var(--teal); }
+
+  #banner {
+    display: none; background: linear-gradient(90deg,#fff8f3,#fff3ea);
+    border-left: 4px solid var(--warn); margin: 16px 20px 0;
+    padding: 12px 16px; border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  #banner h3 { font-size: 0.82rem; color: var(--warn); font-weight: 600; margin-bottom: 6px; }
+  .banner-patient {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid #fde8d4; font-size: 0.83rem;
+  }
+  .banner-patient:last-child { border-bottom: none; }
+  .banner-patient .bname { font-weight: 500; }
+  .banner-patient .bphone { color: #888; font-size: 0.76rem; }
+  .wa-btn {
+    background: #25D366; color: #fff; border: none; border-radius: 20px;
+    padding: 5px 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    text-decoration: none; white-space: nowrap; transition: background 0.2s;
+  }
+  .wa-btn:hover { background: #1da851; }
+
+  main { max-width: 680px; margin: 0 auto; padding: 20px 20px 80px; }
+
+  .card {
+    background: var(--white); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 22px; margin-bottom: 20px;
+  }
+  .card h2 {
+    font-family: 'DM Serif Display', serif; font-size: 1.05rem;
+    font-weight: 400; color: var(--teal); margin-bottom: 16px;
+  }
+  .form-grid { display: grid; gap: 12px; }
+  .field label {
+    display: block; font-size: 0.75rem; font-weight: 600;
+    color: #7a9a9a; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px;
+  }
+  .field input, .field textarea {
+    width: 100%; border: 1.5px solid var(--teal-md); border-radius: 8px;
+    padding: 10px 12px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    color: var(--ink); background: var(--mist); outline: none; transition: border-color 0.2s, background 0.2s;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--teal); background: #fff; }
+  .field textarea { resize: vertical; min-height: 60px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .btn-primary {
+    width: 100%; background: var(--teal); color: #fff; border: none;
+    border-radius: 8px; padding: 13px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer; margin-top: 4px;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn-primary:hover { background: #236b6b; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { background: #aaa; cursor: not-allowed; }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-bar input {
+    flex: 1; min-width: 160px; border: 1.5px solid var(--teal-md);
+    border-radius: 8px; padding: 8px 12px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem; background: #fff; outline: none;
+  }
+  .filter-bar input:focus { border-color: var(--teal); }
+  .filter-chip {
+    border: 1.5px solid var(--teal-md); background: #fff; border-radius: 20px;
+    padding: 6px 14px; font-size: 0.78rem; font-weight: 500; color: #7a9a9a; cursor: pointer; transition: all 0.2s;
+  }
+  .filter-chip.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+  #lista { display: flex; flex-direction: column; gap: 10px; }
+
+  .patient-card {
+    background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 14px 16px; display: flex; align-items: center; gap: 14px;
+    border-left: 4px solid transparent; transition: border-color 0.2s;
+    animation: slideIn 0.25s ease;
+  }
+  .patient-card.hoy    { border-left-color: var(--warn); }
+  .patient-card.manana { border-left-color: #25D366; }
+  .patient-card.pasado { border-left-color: #ddd; opacity: 0.7; }
+
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%; background: var(--teal-lt);
+    color: var(--teal); font-weight: 700; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .patient-info { flex: 1; min-width: 0; }
+  .patient-info .pname { font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .patient-info .pmeta { font-size: 0.75rem; color: #7a9a9a; margin-top: 2px; }
+  .patient-info .pnotes { font-size: 0.76rem; color: #999; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .date-badge { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; background: var(--teal-lt); color: var(--teal); white-space: nowrap; }
+  .date-badge.hoy    { background: #fff3ea; color: var(--warn); }
+  .date-badge.manana { background: #eafaf1; color: var(--green); }
+  .date-badge.pasado { background: #f5f5f5; color: #aaa; }
+
+  .patient-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: none;
+    background: var(--mist); color: #7a9a9a; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1rem; text-decoration: none; transition: background 0.15s, color 0.15s;
+  }
+  .icon-btn:hover     { background: var(--teal-lt); color: var(--teal); }
+  .icon-btn.del:hover { background: #fdecea; color: var(--red); }
+  .icon-btn.wa        { color: #25D366; }
+  .icon-btn.wa:hover  { background: #eafaf3; }
+
+  .badge-enviado {
+    font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+    background: #eafaf1; color: var(--green); white-space: nowrap; border: 1px solid #b7e4cc;
+  }
+  .wa-btn-sent {
+    background: #eafaf1; color: var(--green); border: 1.5px solid #b7e4cc;
+    border-radius: 20px; padding: 5px 12px; font-size: 0.75rem; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: default;
+  }
+
+  .empty { text-align: center; padding: 48px 20px; color: #aaa; }
+  .empty .icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty p { font-size: 0.85rem; }
+
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.35); z-index: 200;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: var(--radius); padding: 24px;
+    width: 100%; max-width: 420px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.18); animation: slideIn 0.2s ease;
+  }
+  .modal h2 { font-family: 'DM Serif Display', serif; font-size: 1.1rem; color: var(--teal); margin-bottom: 18px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .btn-cancel {
+    flex: 1; background: var(--mist); color: #7a9a9a; border: none;
+    border-radius: 8px; padding: 11px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+  }
+  .btn-save {
+    flex: 2; background: var(--teal); color: #fff; border: none;
+    border-radius: 8px; padding: 11px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+  }
+
+  #toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--ink); color: #fff; padding: 10px 22px;
+    border-radius: 24px; font-size: 0.84rem; font-weight: 500;
+    z-index: 500; transition: transform 0.3s ease; white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  #tab-config { display: none; }
+  #tab-config.active { display: block; }
+  #tab-agenda { display: none; }
+  #tab-agenda.active { display: block; }
+
+  .config-note {
+    background: var(--teal-lt); border-left: 3px solid var(--teal);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+    font-size: 0.82rem; color: var(--teal); margin-bottom: 16px; line-height: 1.6;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🩺</div>
+  <div>
+    <h1>Agenda Consultorio</h1>
+    <div class="sub">Gestión de citas</div>
+  </div>
+  <div class="header-right">
+    <span id="firebase-status">⚙️ Sin Firebase</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tab-btn-agenda">📋 Agenda</button>
+  <button class="tab-btn"        id="tab-btn-config">🔧 Firebase</button>
+</div>
+
+<div id="banner">
+  <h3>🔔 Citas mañana — Envía recordatorio</h3>
+  <div id="banner-list"></div>
+</div>
+
+<!-- TAB AGENDA -->
+<div id="tab-agenda" class="active">
+  <main>
+    <div class="card">
+      <h2>Nueva cita</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Nombre del paciente</label>
+          <input id="f-nombre" type="text" placeholder="Ej. María López" autocomplete="off">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Fecha de consulta</label>
+            <input id="f-fecha" type="date">
+          </div>
+          <div class="field">
+            <label>Hora</label>
+            <input id="f-hora" type="time" value="09:00">
+          </div>
+        </div>
+        <div class="field">
+          <label>Teléfono (WhatsApp)</label>
+          <input id="f-tel" type="tel" placeholder="Ej. 5512345678" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Notas (opcional)</label>
+          <textarea id="f-notas" placeholder="Motivo de consulta, indicaciones..."></textarea>
+        </div>
+        <button class="btn-primary" id="btn-guardar">Guardar cita</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding-bottom:14px">
+      <h2>Citas registradas</h2>
+      <div class="filter-bar">
+        <input id="buscar" type="text" placeholder="🔍 Buscar paciente...">
+        <button class="filter-chip active" data-f="todos">Todos</button>
+        <button class="filter-chip" data-f="proximos">Próximos</button>
+        <button class="filter-chip" data-f="hoy">Hoy</button>
+      </div>
+      <div id="lista"></div>
+    </div>
+  </main>
+</div>
+
+<!-- TAB CONFIG -->
+<div id="tab-config">
+  <main>
+    <div class="card">
+      <h2>Configurar Firebase</h2>
+      <div class="config-note">
+        1. Ve a <strong>console.firebase.google.com</strong><br>
+        2. Crea un proyecto → Firestore Database (modo producción)<br>
+        3. Agrega una app Web y copia la configuración<br>
+        4. Pega cada valor abajo y presiona <strong>Guardar configuración</strong>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>API Key</label><input id="c-apiKey" type="text" placeholder="AIza..."></div>
+        <div class="field"><label>Auth Domain</label><input id="c-authDomain" type="text" placeholder="mi-proyecto.firebaseapp.com"></div>
+        <div class="field"><label>Project ID</label><input id="c-projectId" type="text" placeholder="mi-proyecto"></div>
+        <div class="field"><label>Storage Bucket</label><input id="c-storageBucket" type="text" placeholder="mi-proyecto.appspot.com"></div>
+        <div class="field"><label>Messaging Sender ID</label><input id="c-messagingSenderId" type="text" placeholder="123456789"></div>
+        <div class="field"><label>App ID</label><input id="c-appId" type="text" placeholder="1:123:web:abc123"></div>
+        <button class="btn-primary" id="btn-config">Guardar configuración</button>
+      </div>
+      <div id="config-status" style="margin-top:12px;font-size:0.82rem;color:var(--teal)"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h2>Editar cita</h2>
+    <input type="hidden" id="e-id">
+    <div class="form-grid">
+      <div class="field"><label>Nombre</label><input id="e-nombre" type="text"></div>
+      <div class="row2">
+        <div class="field"><label>Fecha</label><input id="e-fecha" type="date"></div>
+        <div class="field"><label>Hora</label><input id="e-hora" type="time"></div>
+      </div>
+      <div class="field"><label>Teléfono</label><input id="e-tel" type="tel" inputmode="numeric"></div>
+      <div class="field"><label>Notas</label><textarea id="e-notas"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-cancelar-modal">Cancelar</button>
+      <button class="btn-save"   id="btn-actualizar">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Firebase SDK (compat — no module, accesible globalmente) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ── ESTADO ──
+var _db        = null;
+var _unsub     = null;
+var _pacientes = [];
+var _filtro    = 'todos';
+var _search    = '';
+
+// ── UTILS ──
+function fechaLocal(d) {
+  var y = d.getFullYear();
+  var m = String(d.getMonth()+1).padStart(2,'0');
+  var dia = String(d.getDate()).padStart(2,'0');
+  return y + '-' + m + '-' + dia;
+}
+function hoy() {
+  return fechaLocal(new Date());
+}
+function manana() {
+  var d = new Date(); d.setDate(d.getDate()+1);
+  return fechaLocal(d);
+}
+function toast(msg, dur) {
+  dur = dur || 2400;
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, dur);
+}
+function fmtFecha(f) {
+  if(!f) return '';
+  var p = f.split('-');
+  return p[2]+'/'+p[1]+'/'+p[0];
+}
+function badgeClass(fecha) {
+  if(fecha === hoy())    return 'hoy';
+  if(fecha === manana()) return 'manana';
+  if(fecha < hoy())      return 'pasado';
+  return '';
+}
+function badgeLabel(fecha) {
+  if(fecha === hoy())    return 'Hoy';
+  if(fecha === manana()) return 'Mañana';
+  if(fecha < hoy())      return 'Pasado';
+  return fmtFecha(fecha);
+}
+function initials(nombre) {
+  return nombre.split(' ').slice(0,2).map(function(w){ return w[0]||''; }).join('').toUpperCase() || '?';
+}
+function limpiarTel(tel) { return tel.replace(/\D/g,''); }
+function waLink(tel, nombre, fecha, hora) {
+  var num = limpiarTel(tel);
+  var msg = encodeURIComponent(
+    'Hola ' + nombre + ' \uD83D\uDC4B, le recordamos que tiene una cita en el consultorio el día *' +
+    fmtFecha(fecha) + '* a las *' + (hora||'') + '*.\n¡Le esperamos! \uD83E\uDE7A'
+  );
+  return 'https://wa.me/52' + num + '?text=' + msg;
+}
+
+// ── FIREBASE CONFIG ──
+function cargarConfig() {
+  try { return JSON.parse(localStorage.getItem('consultorio_fb') || 'null'); } catch(e) { return null; }
+}
+
+function iniciarFirebase(config) {
+  if(_unsub) { _unsub(); _unsub = null; }
+  try { firebase.app().delete(); } catch(e) {}
+  _db = null;
+
+  if(!config || !config.projectId) {
+    document.getElementById('firebase-status').textContent = '⚙️ Sin Firebase';
+    renderLista(); renderBanner();
+    return;
+  }
+
+  try {
+    var app = firebase.initializeApp(config);
+    _db = firebase.firestore();
+    document.getElementById('firebase-status').textContent = '🟢 Conectado';
+    suscribir();
+  } catch(e) {
+    document.getElementById('firebase-status').textContent = '🔴 Error';
+    toast('Error Firebase: ' + e.message, 4000);
+  }
+}
+
+function suscribir() {
+  _unsub = _db.collection('citas').orderBy('fecha','asc').onSnapshot(function(snap) {
+    _pacientes = snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); });
+    renderLista();
+    renderBanner();
+  }, function(err) {
+    toast('⚠️ Error: ' + err.message, 4000);
+  });
+}
+
+// ── RENDER LISTA ──
+function getPacientesFiltrados() {
+  var arr = _pacientes.slice();
+  var h = hoy();
+  if(_filtro === 'proximos') arr = arr.filter(function(p){ return p.fecha >= h; });
+  if(_filtro === 'hoy')      arr = arr.filter(function(p){ return p.fecha === h; });
+  if(_search) {
+    arr = arr.filter(function(p){
+      return p.nombre.toLowerCase().indexOf(_search) >= 0 ||
+             (p.telefono||'').indexOf(_search) >= 0;
+    });
+  }
+  return arr;
+}
+
+function renderLista() {
+  var lista = document.getElementById('lista');
+  var arr = getPacientesFiltrados();
+  if(!arr.length) {
+    lista.innerHTML = '<div class="empty"><div class="icon">📅</div><p>No hay citas registradas</p></div>';
+    return;
+  }
+  lista.innerHTML = arr.map(function(p) {
+    var bc = badgeClass(p.fecha);
+    var bl = badgeLabel(p.fecha);
+    var waHtml = p.telefono
+      ? '<a class="icon-btn wa" title="WhatsApp" href="' + waLink(p.telefono,p.nombre,p.fecha,p.hora||'') + '" target="_blank" rel="noopener">💬</a>'
+      : '';
+    var enviado = p.recordatorioEnviado
+      ? '<span class="badge-enviado">✓ Recordatorio enviado</span>'
+      : '';
+    var notasHtml = p.notas ? '<div class="pnotes">📝 ' + p.notas + '</div>' : '';
+    return '<div class="patient-card ' + bc + '" data-id="' + p.id + '">' +
+      '<div class="avatar">' + initials(p.nombre) + '</div>' +
+      '<div class="patient-info">' +
+        '<div class="pname">' + p.nombre + '</div>' +
+        '<div class="pmeta">📞 ' + (p.telefono||'—') + ' &nbsp;·&nbsp; 🕐 ' + (p.hora||'—') + '</div>' +
+        notasHtml +
+      '</div>' +
+      '<div class="patient-actions">' +
+        '<span class="date-badge ' + bc + '">' + bl + '</span>' +
+        enviado +
+        waHtml +
+        '<button class="icon-btn btn-editar" title="Editar" data-id="' + p.id + '">✏️</button>' +
+        '<button class="icon-btn del btn-eliminar" title="Eliminar" data-id="' + p.id + '" data-nombre="' + p.nombre.replace(/"/g,'&quot;') + '">🗑️</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function renderBanner() {
+  var man = _pacientes.filter(function(p){ return p.fecha === manana(); });
+  var banner = document.getElementById('banner');
+  if(!man.length) { banner.style.display='none'; return; }
+  banner.style.display = 'block';
+  document.getElementById('banner-list').innerHTML = man.map(function(p){
+    if(!p.telefono) {
+      return '<div class="banner-patient"><div><div class="bname">' + p.nombre + '</div><div class="bphone">' + (p.hora||'') + '</div></div><span style="font-size:0.75rem;color:#aaa">Sin tel.</span></div>';
+    }
+    if(p.recordatorioEnviado) {
+      return '<div class="banner-patient"><div><div class="bname">' + p.nombre + '</div><div class="bphone">' + p.telefono + ' · ' + (p.hora||'') + '</div></div><span class="wa-btn-sent">✓ Enviado</span></div>';
+    }
+    return '<div class="banner-patient"><div><div class="bname">' + p.nombre + '</div><div class="bphone">' + p.telefono + ' · ' + (p.hora||'') + '</div></div>' +
+      '<a class="wa-btn btn-marcar-enviado" href="' + waLink(p.telefono,p.nombre,p.fecha,p.hora||'') + '" target="_blank" rel="noopener" data-id="' + p.id + '">💬 Recordatorio</a></div>';
+  }).join('');
+}
+
+// ── CRUD ──
+function guardarPaciente() {
+  var nombre = document.getElementById('f-nombre').value.trim();
+  var fecha  = document.getElementById('f-fecha').value;
+  var hora   = document.getElementById('f-hora').value;
+  var tel    = document.getElementById('f-tel').value.trim();
+  var notas  = document.getElementById('f-notas').value.trim();
+
+  if(!nombre || !fecha) { toast('⚠️ Nombre y fecha son obligatorios'); return; }
+
+  var btn = document.getElementById('btn-guardar');
+  btn.disabled = true; btn.textContent = 'Guardando...';
+
+  var data = { nombre: nombre, fecha: fecha, hora: hora, telefono: tel, notas: notas };
+
+  function limpiar() {
+    document.getElementById('f-nombre').value = '';
+    document.getElementById('f-fecha').value  = '';
+    document.getElementById('f-hora').value   = '09:00';
+    document.getElementById('f-tel').value    = '';
+    document.getElementById('f-notas').value  = '';
+    document.getElementById('f-fecha').value  = hoy();
+    btn.disabled = false; btn.textContent = 'Guardar cita';
+  }
+
+  if(_db) {
+    data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    _db.collection('citas').add(data).then(function(){
+      limpiar(); toast('✅ Cita guardada');
+    }).catch(function(e){ toast('❌ Error: '+e.message,4000); btn.disabled=false; btn.textContent='Guardar cita'; });
+  } else {
+    var id = 'local_' + Date.now();
+    _pacientes.push(Object.assign({ id: id }, data));
+    _pacientes.sort(function(a,b){ return a.fecha.localeCompare(b.fecha); });
+    renderLista(); renderBanner();
+    limpiar(); toast('✅ Cita guardada (local)');
+  }
+}
+
+function eliminarPaciente(id, nombre) {
+  if(!confirm('¿Eliminar la cita de ' + nombre + '?')) return;
+  if(_db && id.indexOf('local_') !== 0) {
+    _db.collection('citas').doc(id).delete()
+      .then(function(){ toast('🗑️ Cita eliminada'); })
+      .catch(function(e){ toast('❌ Error: '+e.message,4000); });
+  } else {
+    _pacientes = _pacientes.filter(function(p){ return p.id !== id; });
+    renderLista(); renderBanner();
+    toast('🗑️ Cita eliminada');
+  }
+}
+
+function abrirModal(id) {
+  var p = _pacientes.filter(function(x){ return x.id===id; })[0];
+  if(!p) return;
+  document.getElementById('e-id').value     = id;
+  document.getElementById('e-nombre').value = p.nombre;
+  document.getElementById('e-fecha').value  = p.fecha;
+  document.getElementById('e-hora').value   = p.hora || '09:00';
+  document.getElementById('e-tel').value    = p.telefono || '';
+  document.getElementById('e-notas').value  = p.notas || '';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function actualizarPaciente() {
+  var id     = document.getElementById('e-id').value;
+  var nombre = document.getElementById('e-nombre').value.trim();
+  var fecha  = document.getElementById('e-fecha').value;
+  var hora   = document.getElementById('e-hora').value;
+  var tel    = document.getElementById('e-tel').value.trim();
+  var notas  = document.getElementById('e-notas').value.trim();
+
+  if(!nombre||!fecha) { toast('⚠️ Nombre y fecha son obligatorios'); return; }
+  var data = { nombre: nombre, fecha: fecha, hora: hora, telefono: tel, notas: notas };
+
+  if(_db && id.indexOf('local_') !== 0) {
+    _db.collection('citas').doc(id).update(data)
+      .then(function(){
+        document.getElementById('modal-overlay').classList.remove('open');
+        toast('✏️ Cita actualizada');
+      }).catch(function(e){ toast('❌ Error: '+e.message,4000); });
+  } else {
+    var idx = _pacientes.findIndex(function(p){ return p.id===id; });
+    if(idx>=0) _pacientes[idx] = Object.assign({}, _pacientes[idx], data);
+    _pacientes.sort(function(a,b){ return a.fecha.localeCompare(b.fecha); });
+    renderLista(); renderBanner();
+    document.getElementById('modal-overlay').classList.remove('open');
+    toast('✏️ Cita actualizada');
+  }
+}
+
+function marcarEnviado(id) {
+  if(_db && id.indexOf('local_') !== 0) {
+    _db.collection('citas').doc(id).update({ recordatorioEnviado: true })
+      .catch(function(e){ toast('❌ Error: '+e.message, 4000); });
+  } else {
+    var idx = _pacientes.findIndex(function(p){ return p.id===id; });
+    if(idx>=0) _pacientes[idx].recordatorioEnviado = true;
+    renderLista(); renderBanner();
+  }
+  toast('✅ Marcado como enviado');
+}
+
+// ── TABS ──
+function showTab(tab) {
+  document.getElementById('tab-agenda').classList.toggle('active', tab==='agenda');
+  document.getElementById('tab-config').classList.toggle('active', tab==='config');
+  document.getElementById('tab-btn-agenda').classList.toggle('active', tab==='agenda');
+  document.getElementById('tab-btn-config').classList.toggle('active', tab==='config');
+  if(tab==='config') cargarConfigUI();
+}
+
+function cargarConfigUI() {
+  var cfg = cargarConfig();
+  if(!cfg) return;
+  ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'].forEach(function(k){
+    var el = document.getElementById('c-'+k);
+    if(el) el.value = cfg[k]||'';
+  });
+}
+
+// ── EVENT LISTENERS ──
+document.getElementById('tab-btn-agenda').addEventListener('click', function(){ showTab('agenda'); });
+document.getElementById('tab-btn-config').addEventListener('click', function(){ showTab('config'); });
+
+document.getElementById('btn-guardar').addEventListener('click', guardarPaciente);
+document.getElementById('btn-actualizar').addEventListener('click', actualizarPaciente);
+document.getElementById('btn-cancelar-modal').addEventListener('click', function(){
+  document.getElementById('modal-overlay').classList.remove('open');
+});
+document.getElementById('modal-overlay').addEventListener('click', function(e){
+  if(e.target === this) this.classList.remove('open');
+});
+
+document.getElementById('buscar').addEventListener('input', function(){
+  _search = this.value.toLowerCase().trim();
+  renderLista();
+});
+
+document.querySelectorAll('.filter-chip').forEach(function(chip){
+  chip.addEventListener('click', function(){
+    _filtro = this.dataset.f;
+    document.querySelectorAll('.filter-chip').forEach(function(c){ c.classList.remove('active'); });
+    this.classList.add('active');
+    renderLista();
+  });
+});
+
+// Delegación banner — marcar enviado al tocar el botón WhatsApp
+document.getElementById('banner').addEventListener('click', function(e){
+  var btn = e.target.closest('.btn-marcar-enviado');
+  if(btn) {
+    var id = btn.dataset.id;
+    // Pequeño delay para que el link de WA abra primero
+    setTimeout(function(){ marcarEnviado(id); }, 500);
+  }
+});
+
+// Delegación para botones de editar/eliminar en lista dinámica
+document.getElementById('lista').addEventListener('click', function(e){
+  var btnE = e.target.closest('.btn-editar');
+  var btnD = e.target.closest('.btn-eliminar');
+  if(btnE) abrirModal(btnE.dataset.id);
+  if(btnD) eliminarPaciente(btnD.dataset.id, btnD.dataset.nombre);
+});
+
+document.getElementById('btn-config').addEventListener('click', function(){
+  var cfg = {
+    apiKey:            document.getElementById('c-apiKey').value.trim(),
+    authDomain:        document.getElementById('c-authDomain').value.trim(),
+    projectId:         document.getElementById('c-projectId').value.trim(),
+    storageBucket:     document.getElementById('c-storageBucket').value.trim(),
+    messagingSenderId: document.getElementById('c-messagingSenderId').value.trim(),
+    appId:             document.getElementById('c-appId').value.trim(),
+  };
+  if(!cfg.projectId) { toast('⚠️ Debes ingresar el Project ID'); return; }
+  localStorage.setItem('consultorio_fb', JSON.stringify(cfg));
+  document.getElementById('config-status').textContent = '✅ Guardado. Conectando...';
+  iniciarFirebase(cfg);
+  document.getElementById('config-status').textContent = '🟢 Configuración guardada';
+  showTab('agenda');
+  toast('🔥 Firebase conectado');
+});
+
+// ── INIT ──
+document.getElementById('f-fecha').value = hoy();
+iniciarFirebase(cargarConfig());
+</script>
+</body>
+</html>
